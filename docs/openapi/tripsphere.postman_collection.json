@@ -1,0 +1,48 @@
+{
+  "info": {
+    "name": "TripSphere API v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"traveler@tripsphere.local\",\"password\":\"TripSphere!2026\"}"
+        }
+      }
+    },
+    {
+      "name": "Search Properties",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/properties?city=Goa&guests=2" }
+    },
+    {
+      "name": "Create Hold",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/holds",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"roomTypeId\":\"{{roomTypeId}}\",\"checkInDate\":\"2026-06-10\",\"checkOutDate\":\"2026-06-13\",\"units\":1,\"idempotencyKey\":\"hold-demo-001\"}"
+        }
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "token", "value": "" },
+    { "key": "roomTypeId", "value": "" }
+  ]
+}

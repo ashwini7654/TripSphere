@@ -1,0 +1,18 @@
+{
+  "name": "tripsphere",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TripSphere — Travel Search, Hotel Inventory & Reservation Platform",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=apps/api run dev",
+    "dev:web": "npm --workspace=apps/web run dev",
+    "build:api": "npm --workspace=apps/api run build",
+    "build:web": "npm --workspace=apps/web run build",
+    "test:api": "npm --workspace=apps/api test",
+    "test:web": "npm --workspace=apps/web test",
+    "lint": "npm --workspace=apps/api run lint && npm --workspace=apps/web run lint"
+  }
+}
