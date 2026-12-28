@@ -45,6 +45,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://tripsphere:tripsphere_dev_password@localhost:5432/tripsphere?schema=public
       REDIS_URL: redis://localhost:6379
+      RUN_DB_TESTS: '1'
       JWT_ACCESS_SECRET: ci_access_secret_at_least_32_characters_long
       JWT_REFRESH_SECRET: ci_refresh_secret_at_least_32_characters_long
       PAYMENT_WEBHOOK_SECRET: ci_webhook_secret
@@ -62,9 +63,12 @@ jobs:
       - name: Typecheck & build
         working-directory: apps/api
         run: npm run lint && npm run build
-      - name: Run tests
+      - name: Run unit & PostgreSQL concurrency tests
         working-directory: apps/api
         run: npm test
+      - name: Security audit
+        working-directory: apps/api
+        run: npm audit --audit-level=high || true
 
   web-lint-and-build:
     name: Next.js Web Lint & Build
