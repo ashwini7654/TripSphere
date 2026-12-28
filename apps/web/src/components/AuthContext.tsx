@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
-import { apiFetch, ROLE_META, SessionUser, UserRoleType } from '@/lib/api';
+import { apiFetch, SessionUser } from '@/lib/api';
 
 interface AuthContextValue {
   user: SessionUser | null;
@@ -18,7 +18,6 @@ interface AuthContextValue {
     phone?: string;
     role: 'TRAVELER' | 'PROPERTY_MANAGER';
   }) => Promise<void>;
-  quickDemoLogin: (role: UserRoleType) => Promise<void>;
   logout: () => void;
 }
 
@@ -50,7 +49,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(nextUser);
     setToken(nextToken);
     localStorage.setItem(SESSION_KEY, JSON.stringify({ user: nextUser, token: nextToken }));
-    localStorage.setItem(`tripsphere_token_${nextUser.role.toLowerCase()}`, nextToken);
   }
 
   async function login(email: string, password: string) {
@@ -77,10 +75,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsModalOpen(false);
   }
 
-  async function quickDemoLogin(role: UserRoleType) {
-    await login(ROLE_META[role].email, 'TripSphere!2026');
-  }
-
   function logout() {
     setUser(null);
     setToken(null);
@@ -103,7 +97,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         closeAuthModal: () => setIsModalOpen(false),
         login,
         register,
-        quickDemoLogin,
         logout,
       }}
     >

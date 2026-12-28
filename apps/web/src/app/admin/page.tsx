@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { Activity, RefreshCw, Shield } from 'lucide-react';
-import { apiFetch, getSandboxToken, UserRoleType } from '@/lib/api';
+import { apiFetch, UserRoleType } from '@/lib/api';
+import { useAuth } from '@/components/AuthContext';
 
 interface AdminOverview {
   usersCount: number;
@@ -30,16 +31,19 @@ interface AuditLogItem {
 }
 
 export default function AdminConsolePage() {
+  const { user, token, openAuthModal } = useAuth();
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const isAuthorized = Boolean(token && user?.role === 'ADMIN');
+
   async function loadAdminData() {
+    if (!isAuthorized || !token) return;
     setError(null);
     try {
-      const token = await getSandboxToken('ADMIN');
       const [ov, us, al] = await Promise.all([
         apiFetch<AdminOverview>('/admin/overview', { token }),
         apiFetch<AdminUser[]>('/admin/users', { token }),
@@ -55,27 +59,46 @@ export default function AdminConsolePage() {
 
   useEffect(() => {
     loadAdminData();
-  }, []);
+  }, [token, user?.role]);
 
-  async function handleToggleActive(user: AdminUser) {
-    const token = await getSandboxToken('ADMIN');
-    await apiFetch(`/admin/users/${user.id}`, {
+  async function handleToggleActive(target: AdminUser) {
+    if (!token) return;
+    await apiFetch(`/admin/users/${target.id}`, {
       method: 'PATCH',
       token,
-      body: JSON.stringify({ isActive: !user.isActive }),
+      body: JSON.stringify({ isActive: !target.isActive }),
     });
-    setMessage(`Updated ${user.email} active status to ${!user.isActive}`);
+    setMessage(`Updated ${target.email} active status to ${!target.isActive}`);
     await loadAdminData();
   }
 
   async function handleSweepHolds() {
-    const token = await getSandboxToken('ADMIN');
+    if (!token) return;
     const res = await apiFetch<{ releasedCount: number }>('/admin/sweep-holds', {
       method: 'POST',
       token,
     });
     setMessage(`Hold sweeper completed: ${res.data.releasedCount} expired hold(s) released.`);
     await loadAdminData();
+  }
+
+  if (!isAuthorized) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <Shield className="mx-auto h-10 w-10 text-indigo-600" />
+        <h1 className="mt-3 text-2xl font-extrabold text-slate-900">Platform Administrator Console</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Sign in with an Administrator account to access platform telemetry, user management, and audit logs.
+        </p>
+        <button
+          type="button"
+          onClick={() => openAuthModal('login')}
+          className="mt-5 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+        >
+          Sign In
+        </button>
+      </div>
+    );
   }
 
   return (

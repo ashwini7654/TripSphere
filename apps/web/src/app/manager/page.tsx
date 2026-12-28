@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Building2, Calendar, CheckCircle2, PlusCircle } from 'lucide-react';
-import { apiFetch, getHotelImage, getSandboxToken } from '@/lib/api';
+import { apiFetch, getHotelImage } from '@/lib/api';
 import { useAuth } from '@/components/AuthContext';
 
 interface RoomType {
@@ -37,7 +37,7 @@ interface PropertyReservation {
 }
 
 export default function ManagerPortalPage() {
-  const { user, token: sessionToken } = useAuth();
+  const { user, token, openAuthModal } = useAuth();
   const [properties, setProperties] = useState<ManagedProperty[]>([]);
   const [reservations, setReservations] = useState<PropertyReservation[]>([]);
   const [name, setName] = useState('');
@@ -55,16 +55,13 @@ export default function ManagerPortalPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function resolveManagerToken() {
-    if (sessionToken && (user?.role === 'PROPERTY_MANAGER' || user?.role === 'ADMIN')) {
-      return sessionToken;
-    }
-    return getSandboxToken('PROPERTY_MANAGER');
-  }
+  const isAuthorized = Boolean(
+    token && (user?.role === 'PROPERTY_MANAGER' || user?.role === 'ADMIN')
+  );
 
   async function loadManagerData() {
+    if (!isAuthorized || !token) return;
     try {
-      const token = await resolveManagerToken();
       const [propsRes, resvRes] = await Promise.all([
         apiFetch<ManagedProperty[]>('/properties/mine', { token }),
         apiFetch<PropertyReservation[]>('/properties/reservations', { token }),
@@ -78,14 +75,14 @@ export default function ManagerPortalPage() {
 
   useEffect(() => {
     loadManagerData();
-  }, [sessionToken]);
+  }, [token, user?.role]);
 
   async function handleCreateProperty(e: React.FormEvent) {
     e.preventDefault();
+    if (!token) return;
     setMessage(null);
     setError(null);
     try {
-      const token = await resolveManagerToken();
       const res = await apiFetch<{ id: string; name: string }>('/properties', {
         method: 'POST',
         token,
@@ -114,11 +111,10 @@ export default function ManagerPortalPage() {
 
   async function handleAddRoomType(e: React.FormEvent) {
     e.preventDefault();
-    if (!roomDraft) return;
+    if (!roomDraft || !token) return;
     setMessage(null);
     setError(null);
     try {
-      const token = await resolveManagerToken();
       await apiFetch(`/properties/${roomDraft.propertyId}/room-types`, {
         method: 'POST',
         token,
@@ -137,6 +133,34 @@ export default function ManagerPortalPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add room type');
     }
+  }
+
+  if (!isAuthorized) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <Building2 className="mx-auto h-10 w-10 text-amber-600" />
+        <h1 className="mt-3 text-2xl font-extrabold text-slate-900">Property Manager Portal</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Sign in or create a Property Manager account to list hotels, add room types, and manage inventory.
+        </p>
+        <div className="mt-5 flex justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => openAuthModal('login')}
+            className="rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => openAuthModal('register')}
+            className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Create Property Manager Account
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (

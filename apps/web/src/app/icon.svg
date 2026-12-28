@@ -1,13 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="tsGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0284c7" />
-      <stop offset="100%" stop-color="#4f46e5" />
+    <linearGradient id="tsBrandGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+    <linearGradient id="tsGold" x1="16" y1="14" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#f59e0b" />
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#tsGrad)" />
-  <circle cx="32" cy="29" r="14" stroke="#ffffff" stroke-width="3" stroke-opacity="0.95" />
-  <ellipse cx="32" cy="29" rx="6.5" ry="14" stroke="#ffffff" stroke-width="2.2" stroke-opacity="0.85" />
-  <path d="M18 29h28" stroke="#ffffff" stroke-width="2.2" stroke-opacity="0.85" />
-  <path d="M32 45l-5-7h10l-5 7z" fill="#38bdf8" />
+  <rect width="64" height="64" rx="16" fill="url(#tsBrandGrad)" />
+  <!-- Architectural Arch & Horizon -->
+  <path d="M16 46V29C16 20.163 23.163 13 32 13C40.837 13 48 20.163 48 29V46" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" />
+  <circle cx="32" cy="27" r="6.5" fill="url(#tsGold)" />
+  <path d="M14 46H50" stroke="#5eead4" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M22 39C25 36 28.5 34.5 32 34.5C35.5 34.5 39 36 42 39" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.85" />
 </svg>

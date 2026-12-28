@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { Headset, Search, Unlock } from 'lucide-react';
-import { apiFetch, getSandboxToken } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/components/AuthContext';
 
 interface SupportReservation {
   id: string;
@@ -26,16 +27,21 @@ interface HoldItem {
 }
 
 export default function SupportDeskPage() {
+  const { user, token, openAuthModal } = useAuth();
   const [reservations, setReservations] = useState<SupportReservation[]>([]);
   const [holds, setHolds] = useState<HoldItem[]>([]);
   const [query, setQuery] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const isAuthorized = Boolean(
+    token && (user?.role === 'SUPPORT_AGENT' || user?.role === 'ADMIN')
+  );
+
   async function loadSupportData() {
+    if (!isAuthorized || !token) return;
     setError(null);
     try {
-      const token = await getSandboxToken('SUPPORT_AGENT');
       const [resvRes, holdsRes] = await Promise.all([
         apiFetch<SupportReservation[]>('/reservations', { token }),
         apiFetch<HoldItem[]>('/holds', { token }),
@@ -49,11 +55,11 @@ export default function SupportDeskPage() {
 
   useEffect(() => {
     loadSupportData();
-  }, []);
+  }, [token, user?.role]);
 
   async function handleSupportCancel(id: string, bookingCode: string) {
+    if (!token) return;
     setMessage(null);
-    const token = await getSandboxToken('SUPPORT_AGENT');
     await apiFetch(`/reservations/${id}/cancel`, {
       method: 'POST',
       token,
@@ -64,14 +70,33 @@ export default function SupportDeskPage() {
   }
 
   async function handleReleaseHold(holdId: string) {
+    if (!token) return;
     setMessage(null);
-    const token = await getSandboxToken('SUPPORT_AGENT');
     await apiFetch(`/holds/${holdId}/release`, {
       method: 'POST',
       token,
     });
     setMessage(`Released inventory hold ${holdId}`);
     await loadSupportData();
+  }
+
+  if (!isAuthorized) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <Headset className="mx-auto h-10 w-10 text-emerald-700" />
+        <h1 className="mt-3 text-2xl font-extrabold text-slate-900">Booking Support Desk</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Sign in with a Support Agent or Administrator account to assist travelers and manage holds.
+        </p>
+        <button
+          type="button"
+          onClick={() => openAuthModal('login')}
+          className="mt-5 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+        >
+          Sign In
+        </button>
+      </div>
+    );
   }
 
   const filtered = reservations.filter(

@@ -12,29 +12,25 @@ export interface SessionUser {
 
 export const ROLE_META: Record<
   UserRoleType,
-  { label: string; email: string; badgeClass: string; defaultPath: string }
+  { label: string; badgeClass: string; defaultPath: string }
 > = {
   TRAVELER: {
     label: 'Traveler',
-    email: 'traveler@tripsphere.local',
-    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+    badgeClass: 'bg-teal-50 text-teal-800 border-teal-200',
     defaultPath: '/',
   },
   PROPERTY_MANAGER: {
     label: 'Property Manager',
-    email: 'manager@tripsphere.local',
     badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
     defaultPath: '/manager',
   },
   SUPPORT_AGENT: {
     label: 'Support Agent',
-    email: 'support@tripsphere.local',
     badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     defaultPath: '/support',
   },
   ADMIN: {
     label: 'Platform Admin',
-    email: 'admin@tripsphere.local',
     badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
     defaultPath: '/admin',
   },
@@ -69,23 +65,6 @@ export async function apiFetch<T>(
     throw new Error(json.error?.message ?? `Request failed (${res.status})`);
   }
   return json;
-}
-
-export async function getSandboxToken(role: UserRoleType = 'TRAVELER'): Promise<string> {
-  const storageKey = `tripsphere_token_${role.toLowerCase()}`;
-  const existing = typeof window !== 'undefined' ? localStorage.getItem(storageKey) : null;
-  if (existing) return existing;
-
-  const email = ROLE_META[role].email;
-  const res = await apiFetch<{ accessToken: string }>('/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ email, password: 'TripSphere!2026' }),
-  });
-
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(storageKey, res.data.accessToken);
-  }
-  return res.data.accessToken;
 }
 
 export function getHotelImage(city: string, slug?: string): string {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, MapPin, Ticket } from 'lucide-react';
-import { apiFetch, getHotelImage, getSandboxToken } from '@/lib/api';
+import { apiFetch, getHotelImage } from '@/lib/api';
 import { useAuth } from '@/components/AuthContext';
 
 interface ReservationItem {
@@ -19,20 +19,19 @@ interface ReservationItem {
 }
 
 export default function TripsPage() {
-  const { token: sessionToken } = useAuth();
+  const { token, openAuthModal } = useAuth();
   const [trips, setTrips] = useState<ReservationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function resolveToken() {
-    return sessionToken ?? (await getSandboxToken('TRAVELER'));
-  }
-
   async function loadTrips() {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const token = await resolveToken();
       const res = await apiFetch<ReservationItem[]>('/reservations', { token });
       setTrips(res.data);
     } catch (err) {
@@ -44,16 +43,35 @@ export default function TripsPage() {
 
   useEffect(() => {
     loadTrips();
-  }, [sessionToken]);
+  }, [token]);
 
   async function handleCancel(id: string) {
-    const token = await resolveToken();
+    if (!token) return;
     await apiFetch(`/reservations/${id}/cancel`, {
       method: 'POST',
       token,
       body: JSON.stringify({ reason: 'Cancelled from traveler itinerary' }),
     });
     await loadTrips();
+  }
+
+  if (!token) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <Ticket className="mx-auto h-10 w-10 text-teal-700" />
+        <h1 className="mt-3 text-2xl font-extrabold text-slate-900">Sign in to view your trips</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Access your upcoming reservations, check-in details, and cancellation options.
+        </p>
+        <button
+          type="button"
+          onClick={() => openAuthModal('login')}
+          className="mt-5 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+        >
+          Sign In
+        </button>
+      </div>
+    );
   }
 
   return (

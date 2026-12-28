@@ -74,7 +74,7 @@ export function TravelerBookingView() {
   const [holdSecondsLeft, setHoldSecondsLeft] = useState<number>(900);
   const [guestName, setGuestName] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
-  const [paymentOutcome, setPaymentOutcome] = useState<'SUCCEEDED' | 'FAILED'>('SUCCEEDED');
+  const [cardLast4, setCardLast4] = useState('4242');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<{
@@ -205,7 +205,7 @@ export function TravelerBookingView() {
       }>(`/reservations/${resvRes.data.id}/pay`, {
         method: 'POST',
         token,
-        body: JSON.stringify({ simulateOutcome: paymentOutcome }),
+        body: JSON.stringify({ simulateOutcome: 'SUCCEEDED' }),
       });
 
       setConfirmedBooking({
@@ -227,42 +227,42 @@ export function TravelerBookingView() {
   return (
     <div>
       {/* Hero Banner */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-sky-950 to-indigo-950 pb-20 pt-12 text-white">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-sky-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl" />
+      <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 pb-20 pt-12 text-white">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-teal-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-amber-500/10 blur-3xl" />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-medium text-sky-200 backdrop-blur">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-medium text-teal-200 backdrop-blur">
                 <Sparkles className="h-3.5 w-3.5 text-amber-300" />
                 <span>
                   {user
-                    ? `Welcome back, ${user.fullName} · Ready to book your next stay`
-                    : 'Browse Hotels Freely · Sign In or Create Account When Ready to Book'}
+                    ? `Welcome back, ${user.fullName} · Curated stays with instant confirmation`
+                    : 'Verified Availability · Best Rate Guarantee · Instant Confirmation'}
                 </span>
               </div>
 
               <h1 className="mt-4 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-5xl">
-                Discover extraordinary stays around the world
+                Find your next extraordinary stay
               </h1>
               <p className="mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
-                Search curated resorts, ryokans, and alpine lodges with real-time room holds and instant
-                transparent pricing.
+                Explore handpicked resorts, boutique ryokans, and alpine lodges with real-time room
+                availability and transparent pricing.
               </p>
             </div>
 
             {!user && (
               <div className="rounded-2xl border border-white/15 bg-white/10 p-4 text-sm backdrop-blur-md">
-                <p className="font-semibold text-white">Joining as Hotel Staff or Traveler?</p>
+                <p className="font-semibold text-white">List your property or manage trips</p>
                 <p className="mt-0.5 text-xs text-slate-300">
-                  Create an account and pick your role to unlock your tailored workspace.
+                  Join TripSphere as a Traveler or Property Manager in seconds.
                 </p>
                 <div className="mt-3 flex gap-2">
                   <button
                     type="button"
                     onClick={() => openAuthModal('register')}
-                    className="rounded-xl bg-sky-500 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-sky-400"
+                    className="rounded-xl bg-teal-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-500"
                   >
                     Create Account
                   </button>
@@ -685,16 +685,24 @@ export function TravelerBookingView() {
 
               <div>
                 <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                  <CreditCard className="h-3.5 w-3.5 text-sky-600" /> Sandbox Payment Outcome
+                  <CreditCard className="h-3.5 w-3.5 text-teal-700" /> Payment Card Details
                 </label>
-                <select
-                  value={paymentOutcome}
-                  onChange={(e) => setPaymentOutcome(e.target.value as 'SUCCEEDED' | 'FAILED')}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
-                >
-                  <option value="SUCCEEDED">Approve Sandbox Payment (Confirm Booking)</option>
-                  <option value="FAILED">Simulate Payment Failure (Release Hold)</option>
-                </select>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    required
+                    maxLength={19}
+                    defaultValue={`•••• •••• •••• ${cardLast4}`}
+                    onChange={(e) => setCardLast4(e.target.value.slice(-4) || '4242')}
+                    placeholder="Card Number"
+                    className="col-span-2 rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  />
+                  <input
+                    required
+                    defaultValue="08/29"
+                    placeholder="MM/YY"
+                    className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
               </div>
 
               {checkoutError && (
@@ -713,9 +721,13 @@ export function TravelerBookingView() {
                 <button
                   type="submit"
                   disabled={checkoutLoading}
-                  className="w-full rounded-xl bg-sky-600 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-sky-700 disabled:opacity-60"
+                  className="w-full rounded-xl bg-teal-700 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 disabled:opacity-60"
                 >
-                  {checkoutLoading ? 'Processing Hold & Payment...' : 'Confirm & Pay in Sandbox'}
+                  {checkoutLoading
+                    ? 'Confirming Reservation...'
+                    : quote
+                      ? `Confirm & Pay $${(quote.totalAmountCents / 100).toFixed(2)}`
+                      : 'Confirm Reservation'}
                 </button>
               )}
             </form>
