@@ -2,6 +2,7 @@ import { HoldStatus } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { env } from '../../config/env';
 import { AppError } from '../../middleware/errorHandler';
+import { scheduleHoldExpiry } from '../../workers/queues';
 
 export interface CreateHoldInput {
   userId: string;
@@ -51,7 +52,7 @@ export async function createInventoryHold(input: CreateHoldInput) {
 
   const expiresAt = new Date(Date.now() + env.HOLD_TTL_MINUTES * 60 * 1000);
 
-  return prisma.$transaction(
+  const hold = await prisma.$transaction(
     async (tx) => {
       // Lock all inventory rows for this roomType & date range in ascending date order (prevents deadlocks)
       const lockedRows = await tx.$queryRaw<
@@ -109,6 +110,9 @@ export async function createInventoryHold(input: CreateHoldInput) {
     },
     { isolationLevel: 'ReadCommitted', timeout: 10000 }
   );
+
+  await scheduleHoldExpiry(hold.id, env.HOLD_TTL_MINUTES * 60 * 1000);
+  return hold;
 }
 
 export async function releaseInventoryHold(holdId: string, userId: string, isAdminOrSupport: boolean) {
@@ -148,6 +152,38 @@ export async function releaseInventoryHold(holdId: string, userId: string, isAdm
   });
 }
 
+export async function expireHoldById(holdId: string): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const fresh = await tx.inventoryHold.findUnique({ where: { id: holdId } });
+    if (!fresh || fresh.status !== HoldStatus.ACTIVE || fresh.expiresAt > new Date()) {
+      return false;
+    }
+
+    await tx.$queryRaw`
+      SELECT id FROM room_inventory
+      WHERE room_type_id = ${fresh.roomTypeId}::uuid
+        AND date >= ${fresh.checkInDate}::date
+        AND date < ${fresh.checkOutDate}::date
+      ORDER BY date ASC
+      FOR UPDATE
+    `;
+
+    await tx.$executeRaw`
+      UPDATE room_inventory
+      SET held_units = GREATEST(0, held_units - ${fresh.units}), updated_at = NOW()
+      WHERE room_type_id = ${fresh.roomTypeId}::uuid
+        AND date >= ${fresh.checkInDate}::date
+        AND date < ${fresh.checkOutDate}::date
+    `;
+
+    await tx.inventoryHold.update({
+      where: { id: fresh.id },
+      data: { status: HoldStatus.EXPIRED },
+    });
+    return true;
+  });
+}
+
 export async function expireStaleHolds(): Promise<number> {
   const staleHolds = await prisma.inventoryHold.findMany({
     where: {
@@ -159,33 +195,9 @@ export async function expireStaleHolds(): Promise<number> {
 
   let expiredCount = 0;
   for (const hold of staleHolds) {
-    await prisma.$transaction(async (tx) => {
-      const fresh = await tx.inventoryHold.findUnique({ where: { id: hold.id } });
-      if (!fresh || fresh.status !== HoldStatus.ACTIVE) return;
-
-      await tx.$queryRaw`
-        SELECT id FROM room_inventory
-        WHERE room_type_id = ${fresh.roomTypeId}::uuid
-          AND date >= ${fresh.checkInDate}::date
-          AND date < ${fresh.checkOutDate}::date
-        ORDER BY date ASC
-        FOR UPDATE
-      `;
-
-      await tx.$executeRaw`
-        UPDATE room_inventory
-        SET held_units = GREATEST(0, held_units - ${fresh.units}), updated_at = NOW()
-        WHERE room_type_id = ${fresh.roomTypeId}::uuid
-          AND date >= ${fresh.checkInDate}::date
-          AND date < ${fresh.checkOutDate}::date
-      `;
-
-      await tx.inventoryHold.update({
-        where: { id: fresh.id },
-        data: { status: HoldStatus.EXPIRED },
-      });
+    if (await expireHoldById(hold.id)) {
       expiredCount += 1;
-    });
+    }
   }
   return expiredCount;
 }

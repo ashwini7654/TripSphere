@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="santoriniSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#7dd3fc"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#santoriniSky)"/>
+  <!-- Aegean Sea -->
+  <rect y="330" width="800" height="170" fill="#0369a1"/>
+  <!-- Whitewashed Cliff Houses & Blue Domes -->
+  <rect x="100" y="210" width="180" height="140" rx="8" fill="#ffffff"/>
+  <path d="M135 210 Q190 135 245 210" fill="#0284c7"/>
+  <rect x="310" y="180" width="210" height="170" rx="8" fill="#f8fafc"/>
+  <path d="M355 180 Q415 100 475 180" fill="#0369a1"/>
+  <rect x="540" y="235" width="150" height="115" rx="8" fill="#ffffff"/>
+  <rect x="350" y="240" width="45" height="65" rx="22" fill="#38bdf8"/>
+  <rect x="425" y="240" width="45" height="65" rx="22" fill="#38bdf8"/>
+</svg>

@@ -44,6 +44,18 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     return;
   }
 
+  if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'INVALID_JSON',
+        message: 'Malformed JSON request body',
+      },
+      requestId,
+    });
+    return;
+  }
+
   logger.error({ err, requestId, path: req.path }, 'Unhandled server error');
   res.status(500).json({
     success: false,

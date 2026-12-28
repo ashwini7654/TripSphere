@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="alpineSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="55%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#alpineSky)"/>
+  <!-- Matterhorn Peaks -->
+  <polygon points="40,420 260,120 480,420" fill="#cbd5e1"/>
+  <polygon points="260,120 350,240 280,270 210,230" fill="#ffffff"/>
+  <polygon points="340,420 570,95 790,420" fill="#94a3b8"/>
+  <polygon points="570,95 660,225 580,255 510,205" fill="#f8fafc"/>
+  <!-- Snow Ground -->
+  <rect y="390" width="800" height="110" fill="#f1f5f9"/>
+  <!-- Timber Chalet Lodge -->
+  <rect x="190" y="255" width="420" height="155" fill="#451a03"/>
+  <polygon points="150,260 400,155 650,260" fill="#0f172a"/>
+  <polygon points="150,260 400,155 650,260" fill="none" stroke="#f8fafc" stroke-width="8"/>
+  <!-- Warm Glowing Chalet Windows -->
+  <rect x="230" y="290" width="80" height="65" rx="4" fill="#fde047"/>
+  <rect x="360" y="290" width="80" height="95" rx="4" fill="#fef08a"/>
+  <rect x="490" y="290" width="80" height="65" rx="4" fill="#fde047"/>
+  <!-- Pine Trees -->
+  <polygon points="75,410 110,300 145,410" fill="#064e3b"/>
+  <polygon points="655,410 690,295 725,410" fill="#064e3b"/>
+</svg>

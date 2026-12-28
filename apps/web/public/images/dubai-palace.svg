@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="dubaiSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="55%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#dubaiSky)"/>
+  <!-- Skyline -->
+  <rect x="580" y="130" width="40" height="270" fill="#1e293b"/>
+  <polygon points="600,45 588,130 612,130" fill="#334155"/>
+  <rect x="640" y="190" width="55" height="210" fill="#0f172a"/>
+  <!-- Waterfront Resort -->
+  <rect x="90" y="210" width="410" height="175" rx="8" fill="#fef3c7"/>
+  <path d="M240 210 Q295 140 350 210" fill="#d97706"/>
+  <g fill="#38bdf8">
+    <rect x="120" y="245" width="60" height="90" rx="30"/>
+    <rect x="210" y="245" width="60" height="90" rx="30"/>
+    <rect x="300" y="245" width="60" height="90" rx="30"/>
+    <rect x="390" y="245" width="60" height="90" rx="30"/>
+  </g>
+  <rect y="385" width="800" height="115" fill="#0284c7"/>
+</svg>

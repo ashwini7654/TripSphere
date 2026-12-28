@@ -1,10 +1,37 @@
 import { Router } from 'express';
 import { UserRole } from '@prisma/client';
 import { z } from 'zod';
-import { authenticate } from '../../middleware/auth';
+import { prisma } from '../../lib/prisma';
+import { authenticate, requireRole } from '../../middleware/auth';
 import { createInventoryHold, releaseInventoryHold } from './holds.service';
 
 export const holdsRouter = Router();
+
+holdsRouter.get(
+  '/',
+  authenticate,
+  requireRole(UserRole.SUPPORT_AGENT, UserRole.ADMIN),
+  async (req, res, next) => {
+    try {
+      const holds = await prisma.inventoryHold.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+        include: {
+          user: { select: { email: true, fullName: true } },
+          roomType: {
+            select: {
+              name: true,
+              property: { select: { name: true, city: true } },
+            },
+          },
+        },
+      });
+      res.json({ success: true, data: holds, requestId: req.requestId });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 const createHoldSchema = z.object({
   roomTypeId: z.string().uuid(),

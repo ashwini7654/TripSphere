@@ -4,8 +4,7 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 function addDays(base: Date, days: number): Date {
-  const d = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() + days));
-  return d;
+  return new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() + days));
 }
 
 async function main() {
@@ -111,6 +110,74 @@ async function main() {
         { name: 'Summit Loft', description: 'Two-level chalet loft for families or groups', maxGuests: 5, basePriceCents: 49500, totalUnits: 2, amenities: ['wifi', 'fireplace', 'kitchen', 'balcony'] },
       ],
     },
+    {
+      name: 'Maison Lumière Paris',
+      slug: 'maison-lumiere-paris',
+      description: 'Haussmann-era luxury boutique hotel near the Louvre with rooftop Eiffel Tower terrace.',
+      city: 'Paris',
+      country: 'France',
+      address: '42 Rue Saint-Honoré, Paris',
+      latitude: 48.8606,
+      longitude: 2.3376,
+      starRating: 4.9,
+      amenities: ['wifi', 'breakfast', 'concierge', 'spa', 'restaurant'],
+      cancellationPolicy: CancellationPolicyType.FLEXIBLE,
+      rooms: [
+        { name: 'Parisian Classic King', description: 'Juliet balcony overlooking historic courtyard', maxGuests: 2, basePriceCents: 29500, totalUnits: 7, amenities: ['wifi', 'ac', 'espresso'] },
+        { name: 'Eiffel Panorama Suite', description: 'Top-floor suite with private terrace view', maxGuests: 3, basePriceCents: 54000, totalUnits: 2, amenities: ['wifi', 'ac', 'terrace', 'minibar'] },
+      ],
+    },
+    {
+      name: 'Ubud Canopy Sanctuary',
+      slug: 'ubud-canopy-sanctuary-bali',
+      description: 'Rainforest cliffside villas above the Ayung River with private infinity plunge pools.',
+      city: 'Bali',
+      country: 'Indonesia',
+      address: 'Jalan Raya Sayan, Ubud, Bali',
+      latitude: -8.5069,
+      longitude: 115.2425,
+      starRating: 4.8,
+      amenities: ['wifi', 'pool', 'spa', 'breakfast', 'yoga'],
+      cancellationPolicy: CancellationPolicyType.MODERATE,
+      rooms: [
+        { name: 'Jungle Pool Villa', description: 'Private infinity pool & outdoor rain shower', maxGuests: 2, basePriceCents: 21000, totalUnits: 6, amenities: ['wifi', 'plunge-pool', 'ac'] },
+        { name: 'Two-Bedroom River Estate', description: 'Expansive teak pavilion for families', maxGuests: 4, basePriceCents: 42000, totalUnits: 3, amenities: ['wifi', 'pool', 'kitchenette'] },
+      ],
+    },
+    {
+      name: 'Crescent Palm Palace',
+      slug: 'crescent-palm-palace-dubai',
+      description: 'Iconic waterfront resort on Palm Jumeirah with private beach, cabanas, and skyline views.',
+      city: 'Dubai',
+      country: 'UAE',
+      address: 'West Crescent, Palm Jumeirah, Dubai',
+      latitude: 25.1124,
+      longitude: 55.139,
+      starRating: 4.9,
+      amenities: ['wifi', 'pool', 'beachfront', 'spa', 'gym', 'breakfast'],
+      cancellationPolicy: CancellationPolicyType.STRICT,
+      rooms: [
+        { name: 'Arabian Sea Deluxe', description: 'Floor-to-ceiling windows with marina view', maxGuests: 2, basePriceCents: 31000, totalUnits: 9, amenities: ['wifi', 'ac', 'balcony'] },
+        { name: 'Royal Sky Suite', description: 'Panoramic suite with private lounge access', maxGuests: 4, basePriceCents: 65000, totalUnits: 2, amenities: ['wifi', 'ac', 'butler', 'jacuzzi'] },
+      ],
+    },
+    {
+      name: 'Caldera Cliff Suites',
+      slug: 'caldera-cliff-suites-santorini',
+      description: 'Whitewashed Aegean cave suites perched above Oia with sunset infinity terraces.',
+      city: 'Santorini',
+      country: 'Greece',
+      address: 'Nikolaou Nomikou, Oia, Santorini',
+      latitude: 36.4618,
+      longitude: 25.3753,
+      starRating: 4.8,
+      amenities: ['wifi', 'pool', 'breakfast', 'beachfront'],
+      cancellationPolicy: CancellationPolicyType.MODERATE,
+      rooms: [
+        { name: 'Aegean Cave Queen', description: 'Traditional vaulted suite with sea-view terrace', maxGuests: 2, basePriceCents: 26000, totalUnits: 5, amenities: ['wifi', 'ac', 'terrace'] },
+        { name: 'Sunset Infinity Suite', description: 'Private heated plunge pool facing the caldera', maxGuests: 3, basePriceCents: 46000, totalUnits: 2, amenities: ['wifi', 'plunge-pool', 'breakfast'] },
+      ],
+    },
   ];
 
   const today = new Date();
@@ -153,7 +220,6 @@ async function main() {
           },
         }));
 
-      // Seasonal rate plan for days 15..45
       const existingPlan = await prisma.ratePlan.findFirst({
         where: { roomTypeId: roomType.id, name: 'Peak Season Rate' },
       });
@@ -172,8 +238,7 @@ async function main() {
         });
       }
 
-      // Seed 90 days of inventory
-      const inventoryRows = Array.from({ length: 90 }, (_, i) => ({
+      const inventoryRows = Array.from({ length: 120 }, (_, i) => ({
         roomTypeId: roomType.id,
         date: addDays(today, i),
         totalUnits: roomType.totalUnits,
@@ -188,7 +253,7 @@ async function main() {
     }
   }
 
-  console.log('Seed completed. Sample traveler:', traveler.email, 'manager:', manager.email);
+  console.log('Seed completed with 7 hotels. Sample traveler:', traveler.email, 'manager:', manager.email);
 }
 
 main()

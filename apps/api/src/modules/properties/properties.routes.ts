@@ -4,8 +4,52 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { authenticate, requireRole } from '../../middleware/auth';
 import { AppError } from '../../middleware/errorHandler';
+import { getPricingQuote } from '../pricing/pricing.client';
 
 export const propertiesRouter = Router();
+
+propertiesRouter.post('/quote', async (req, res, next) => {
+  try {
+    const body = z
+      .object({
+        roomTypeId: z.string().uuid(),
+        checkInDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        checkOutDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        units: z.number().int().positive().max(10).default(1),
+        guestsCount: z.number().int().positive().max(50).default(2),
+      })
+      .parse(req.body);
+
+    const roomType = await prisma.roomType.findUnique({
+      where: { id: body.roomTypeId },
+      include: { ratePlans: true },
+    });
+    if (!roomType) {
+      throw new AppError(404, 'ROOM_TYPE_NOT_FOUND', 'Room type not found');
+    }
+
+    const quote = await getPricingQuote({
+      basePriceCents: roomType.basePriceCents,
+      checkInDate: body.checkInDate,
+      checkOutDate: body.checkOutDate,
+      units: body.units,
+      guestsCount: body.guestsCount,
+      includedGuestsPerUnit: roomType.maxGuests,
+      currency: roomType.currency,
+      ratePlans: roomType.ratePlans.map((rp) => ({
+        name: rp.name,
+        startDate: rp.startDate.toISOString().slice(0, 10),
+        endDate: rp.endDate.toISOString().slice(0, 10),
+        priceMultiplier: rp.priceMultiplier,
+        discountPercent: rp.discountPercent,
+      })),
+    });
+
+    res.json({ success: true, data: quote, requestId: req.requestId });
+  } catch (err) {
+    next(err);
+  }
+});
 
 const listQuerySchema = z.object({
   city: z.string().optional(),
@@ -64,6 +108,54 @@ propertiesRouter.get('/', async (req, res, next) => {
     next(err);
   }
 });
+
+propertiesRouter.get(
+  '/mine',
+  authenticate,
+  requireRole(UserRole.PROPERTY_MANAGER, UserRole.ADMIN),
+  async (req, res, next) => {
+    try {
+      const where = req.user!.role === UserRole.ADMIN ? {} : { managerId: req.user!.sub };
+      const items = await prisma.property.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          roomTypes: {
+            include: { ratePlans: true },
+          },
+        },
+      });
+      res.json({ success: true, data: items, requestId: req.requestId });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+propertiesRouter.get(
+  '/reservations',
+  authenticate,
+  requireRole(UserRole.PROPERTY_MANAGER, UserRole.ADMIN),
+  async (req, res, next) => {
+    try {
+      const where =
+        req.user!.role === UserRole.ADMIN ? {} : { property: { managerId: req.user!.sub } };
+      const items = await prisma.reservation.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+        include: {
+          property: { select: { id: true, name: true, city: true } },
+          roomType: { select: { id: true, name: true } },
+          user: { select: { fullName: true, email: true } },
+        },
+      });
+      res.json({ success: true, data: items, requestId: req.requestId });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 propertiesRouter.get('/:id', async (req, res, next) => {
   try {
@@ -210,6 +302,61 @@ propertiesRouter.post(
       });
 
       res.status(201).json({ success: true, data: roomType, requestId: req.requestId });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+const updateInventorySchema = z.object({
+  roomTypeId: z.string().uuid(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  totalUnits: z.number().int().positive().max(500),
+});
+
+propertiesRouter.put(
+  '/:id/inventory',
+  authenticate,
+  requireRole(UserRole.PROPERTY_MANAGER, UserRole.ADMIN),
+  async (req, res, next) => {
+    try {
+      const propertyId = String(req.params.id);
+      const property = await prisma.property.findUnique({ where: { id: propertyId } });
+      if (!property) {
+        throw new AppError(404, 'PROPERTY_NOT_FOUND', 'Property not found');
+      }
+      if (req.user!.role !== UserRole.ADMIN && property.managerId !== req.user!.sub) {
+        throw new AppError(403, 'FORBIDDEN', 'You do not manage this property');
+      }
+
+      const body = updateInventorySchema.parse(req.body);
+      const start = new Date(`${body.startDate}T00:00:00.000Z`);
+      const end = new Date(`${body.endDate}T00:00:00.000Z`);
+      if (end < start) {
+        throw new AppError(400, 'INVALID_DATES', 'endDate must be on or after startDate');
+      }
+
+      const updated = await prisma.$transaction(async (tx) => {
+        const rows = await tx.roomInventory.findMany({
+          where: { roomTypeId: body.roomTypeId, date: { gte: start, lte: end } },
+        });
+        for (const row of rows) {
+          if (body.totalUnits < row.heldUnits + row.bookedUnits) {
+            throw new AppError(
+              409,
+              'INVENTORY_BELOW_COMMITTED',
+              `Cannot set totalUnits (${body.totalUnits}) below held+booked (${row.heldUnits + row.bookedUnits}) on ${row.date.toISOString().slice(0, 10)}`
+            );
+          }
+        }
+        return tx.roomInventory.updateMany({
+          where: { roomTypeId: body.roomTypeId, date: { gte: start, lte: end } },
+          data: { totalUnits: body.totalUnits },
+        });
+      });
+
+      res.json({ success: true, data: { updatedDays: updated.count }, requestId: req.requestId });
     } catch (err) {
       next(err);
     }

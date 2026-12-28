@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="kyotoSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="60%" stop-color="#312e81"/>
+      <stop offset="100%" stop-color="#4c1d95"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#kyotoSky)"/>
+  <circle cx="640" cy="115" r="46" fill="#fef9c3" opacity="0.9"/>
+  <!-- Bamboo Grove -->
+  <g stroke="#166534" stroke-width="10" opacity="0.7">
+    <line x1="80" y1="80" x2="80" y2="480"/>
+    <line x1="115" y1="50" x2="115" y2="480"/>
+    <line x1="690" y1="90" x2="690" y2="480"/>
+    <line x1="725" y1="60" x2="725" y2="480"/>
+  </g>
+  <!-- Ryokan Main Structure -->
+  <rect x="160" y="240" width="480" height="190" fill="#292524"/>
+  <polygon points="120,245 400,140 680,245" fill="#0f172a"/>
+  <polygon points="190,175 400,95 610,175" fill="#1e293b"/>
+  <!-- Shoji Glowing Windows -->
+  <rect x="200" y="275" width="90" height="115" fill="#fde68a"/>
+  <rect x="355" y="275" width="90" height="115" fill="#fef08a"/>
+  <rect x="510" y="275" width="90" height="115" fill="#fde68a"/>
+  <g stroke="#78350f" stroke-width="3">
+    <line x1="245" y1="275" x2="245" y2="390"/>
+    <line x1="200" y1="332" x2="290" y2="332"/>
+    <line x1="400" y1="275" x2="400" y2="390"/>
+    <line x1="355" y1="332" x2="445" y2="332"/>
+    <line x1="555" y1="275" x2="555" y2="390"/>
+    <line x1="510" y1="332" x2="600" y2="332"/>
+  </g>
+  <!-- Lanterns -->
+  <circle cx="170" cy="310" r="14" fill="#fb923c"/>
+  <circle cx="630" cy="310" r="14" fill="#fb923c"/>
+  <!-- Onsen Reflection Pool -->
+  <rect y="430" width="800" height="70" fill="#0f172a"/>
+  <rect x="200" y="445" width="90" height="14" fill="#fde68a" opacity="0.25"/>
+  <rect x="355" y="445" width="90" height="14" fill="#fef08a" opacity="0.25"/>
+  <rect x="510" y="445" width="90" height="14" fill="#fde68a" opacity="0.25"/>
+</svg>

@@ -8,6 +8,7 @@ import {
 } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { AppError } from '../../middleware/errorHandler';
+import { enqueueBookingEmail } from '../../workers/queues';
 import { getCancellationFee, getPricingQuote } from '../pricing/pricing.client';
 
 export interface CreateReservationInput {
@@ -220,6 +221,18 @@ export async function processSandboxPayment(
         },
       });
 
+      const primaryGuest = confirmed.guests[0];
+      if (primaryGuest) {
+        enqueueBookingEmail({
+          userId: confirmed.userId,
+          reservationId: confirmed.id,
+          type: 'BOOKING_CONFIRMED',
+          recipient: primaryGuest.email,
+          subject: `TripSphere Booking Confirmed (${confirmed.bookingCode})`,
+          body: `Your reservation ${confirmed.bookingCode} is confirmed for ${confirmed.checkInDate.toISOString().slice(0, 10)} to ${confirmed.checkOutDate.toISOString().slice(0, 10)}. Total: ${(confirmed.totalAmountCents / 100).toFixed(2)} ${confirmed.currency}.`,
+        }).catch(() => undefined);
+      }
+
       return confirmed;
     }
 
@@ -367,7 +380,7 @@ export async function cancelReservation(
     const updated = await tx.reservation.update({
       where: { id: existing.id },
       data: { status: nextStatus, cancelledAt: new Date() },
-      include: { cancellation: { include: { refund: true } }, payments: true },
+      include: { guests: true, cancellation: { include: { refund: true } }, payments: true },
     });
 
     await tx.auditLog.create({
@@ -379,6 +392,18 @@ export async function cancelReservation(
         metadata: { feeAmountCents, refundAmountCents, nextStatus },
       },
     });
+
+    const primaryGuest = updated.guests[0];
+    if (primaryGuest) {
+      enqueueBookingEmail({
+        userId: updated.userId,
+        reservationId: updated.id,
+        type: 'BOOKING_CANCELLED',
+        recipient: primaryGuest.email,
+        subject: `TripSphere Booking ${nextStatus} (${updated.bookingCode})`,
+        body: `Your reservation ${updated.bookingCode} has been ${nextStatus}. Refund: ${(refundAmountCents / 100).toFixed(2)} ${updated.currency}.`,
+      }).catch(() => undefined);
+    }
 
     return updated;
   });

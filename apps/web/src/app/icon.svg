@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="tsGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#4f46e5" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#tsGrad)" />
+  <circle cx="32" cy="29" r="14" stroke="#ffffff" stroke-width="3" stroke-opacity="0.95" />
+  <ellipse cx="32" cy="29" rx="6.5" ry="14" stroke="#ffffff" stroke-width="2.2" stroke-opacity="0.85" />
+  <path d="M18 29h28" stroke="#ffffff" stroke-width="2.2" stroke-opacity="0.85" />
+  <path d="M32 45l-5-7h10l-5 7z" fill="#38bdf8" />
+</svg>

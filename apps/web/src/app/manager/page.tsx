@@ -1,20 +1,91 @@
 'use client';
 
-import { useState } from 'react';
-import { apiFetch } from '@/lib/api';
+import { useEffect, useState } from 'react';
+import { Building2, Calendar, CheckCircle2, PlusCircle } from 'lucide-react';
+import { apiFetch, getHotelImage, getSandboxToken } from '@/lib/api';
+import { useAuth } from '@/components/AuthContext';
+
+interface RoomType {
+  id: string;
+  name: string;
+  maxGuests: number;
+  basePriceCents: number;
+  totalUnits: number;
+}
+
+interface ManagedProperty {
+  id: string;
+  name: string;
+  slug: string;
+  city: string;
+  country: string;
+  cancellationPolicy: string;
+  roomTypes: RoomType[];
+}
+
+interface PropertyReservation {
+  id: string;
+  bookingCode: string;
+  status: string;
+  checkInDate: string;
+  checkOutDate: string;
+  totalAmountCents: number;
+  currency: string;
+  property: { name: string };
+  roomType: { name: string };
+  user: { fullName: string; email: string };
+}
 
 export default function ManagerPortalPage() {
+  const { user, token: sessionToken } = useAuth();
+  const [properties, setProperties] = useState<ManagedProperty[]>([]);
+  const [reservations, setReservations] = useState<PropertyReservation[]>([]);
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   const [country, setCountry] = useState('');
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState('');
+  const [roomDraft, setRoomDraft] = useState<{
+    propertyId: string;
+    name: string;
+    maxGuests: number;
+    basePriceCents: number;
+    totalUnits: number;
+  } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function resolveManagerToken() {
+    if (sessionToken && (user?.role === 'PROPERTY_MANAGER' || user?.role === 'ADMIN')) {
+      return sessionToken;
+    }
+    return getSandboxToken('PROPERTY_MANAGER');
+  }
+
+  async function loadManagerData() {
+    try {
+      const token = await resolveManagerToken();
+      const [propsRes, resvRes] = await Promise.all([
+        apiFetch<ManagedProperty[]>('/properties/mine', { token }),
+        apiFetch<PropertyReservation[]>('/properties/reservations', { token }),
+      ]);
+      setProperties(propsRes.data);
+      setReservations(resvRes.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load manager data');
+    }
+  }
+
+  useEffect(() => {
+    loadManagerData();
+  }, [sessionToken]);
 
   async function handleCreateProperty(e: React.FormEvent) {
     e.preventDefault();
-    const token = localStorage.getItem('tripsphere_token') || '';
+    setMessage(null);
+    setError(null);
     try {
+      const token = await resolveManagerToken();
       const res = await apiFetch<{ id: string; name: string }>('/properties', {
         method: 'POST',
         token,
@@ -26,68 +97,281 @@ export default function ManagerPortalPage() {
           description,
           latitude: 0,
           longitude: 0,
-          amenities: ['wifi'],
+          amenities: ['wifi', 'pool', 'breakfast'],
         }),
       });
-      setMessage(`Created property "${res.data.name}" (${res.data.id})`);
+      setMessage(`Published "${res.data.name}"`);
+      setName('');
+      setCity('');
+      setCountry('');
+      setAddress('');
+      setDescription('');
+      await loadManagerData();
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Failed to create property');
+      setError(err instanceof Error ? err.message : 'Failed to create property');
+    }
+  }
+
+  async function handleAddRoomType(e: React.FormEvent) {
+    e.preventDefault();
+    if (!roomDraft) return;
+    setMessage(null);
+    setError(null);
+    try {
+      const token = await resolveManagerToken();
+      await apiFetch(`/properties/${roomDraft.propertyId}/room-types`, {
+        method: 'POST',
+        token,
+        body: JSON.stringify({
+          name: roomDraft.name,
+          description: `${roomDraft.name} with modern amenities`,
+          maxGuests: roomDraft.maxGuests,
+          basePriceCents: roomDraft.basePriceCents,
+          totalUnits: roomDraft.totalUnits,
+          amenities: ['wifi', 'ac'],
+        }),
+      });
+      setMessage(`Added room type "${roomDraft.name}" with 90 days of inventory`);
+      setRoomDraft(null);
+      await loadManagerData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add room type');
     }
   }
 
   return (
-    <div className="max-w-xl space-y-4">
-      <h1 className="text-2xl font-bold text-slate-900">Property Manager Portal</h1>
-      <p className="text-sm text-slate-600">
-        Sign in with a Property Manager account to publish properties and manage room inventory.
-      </p>
-      <form onSubmit={handleCreateProperty} className="space-y-3 rounded-xl border border-slate-200 bg-white p-6">
-        <input
-          required
-          placeholder="Property name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <input
-            required
-            placeholder="City"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            className="rounded border border-slate-300 px-3 py-2 text-sm"
-          />
-          <input
-            required
-            placeholder="Country"
-            value={country}
-            onChange={(e) => setCountry(e.target.value)}
-            className="rounded border border-slate-300 px-3 py-2 text-sm"
-          />
+    <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6">
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
+          <Building2 className="h-6 w-6" />
         </div>
-        <input
-          required
-          placeholder="Street address"
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-        />
-        <textarea
-          required
-          placeholder="Property description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-          rows={3}
-        />
-        <button
-          type="submit"
-          className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800"
-        >
-          Publish Property
-        </button>
-        {message && <p className="text-sm text-slate-700">{message}</p>}
-      </form>
+        <div>
+          <h1 className="text-2xl font-extrabold text-slate-900">Property Manager Portal</h1>
+          <p className="text-sm text-slate-500">
+            Hotel staff workspace — manage properties, room types, 90-day inventory, and guest bookings.
+          </p>
+        </div>
+      </div>
+
+      {message && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          <span>{message}</span>
+        </div>
+      )}
+      {error && (
+        <p className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800">{error}</p>
+      )}
+
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        {/* Managed Properties */}
+        <div className="space-y-4 lg:col-span-2">
+          <h2 className="text-lg font-bold text-slate-900">My Properties ({properties.length})</h2>
+          <div className="space-y-4">
+            {properties.map((prop) => (
+              <div key={prop.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <img
+                      src={getHotelImage(prop.city, prop.slug)}
+                      alt={prop.name}
+                      className="h-16 w-24 rounded-xl object-cover"
+                    />
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">{prop.name}</h3>
+                      <p className="text-xs text-slate-500">
+                        {prop.city}, {prop.country} · Policy: {prop.cancellationPolicy}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRoomDraft({
+                        propertyId: prop.id,
+                        name: '',
+                        maxGuests: 2,
+                        basePriceCents: 19000,
+                        totalUnits: 5,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                  >
+                    <PlusCircle className="h-3.5 w-3.5" /> Add Room Type
+                  </button>
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {prop.roomTypes.map((rt) => (
+                    <div key={rt.id} className="rounded-xl bg-slate-50 p-3 text-xs">
+                      <p className="font-semibold text-slate-900">{rt.name}</p>
+                      <p className="text-slate-500">
+                        {rt.totalUnits} units · max {rt.maxGuests} guests · ${(rt.basePriceCents / 100).toFixed(0)}/nt
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {roomDraft && (
+            <form
+              onSubmit={handleAddRoomType}
+              className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/50 p-5"
+            >
+              <h3 className="text-sm font-bold text-slate-900">New Room Type</h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                <input
+                  required
+                  placeholder="Room name"
+                  value={roomDraft.name}
+                  onChange={(e) => setRoomDraft({ ...roomDraft, name: e.target.value })}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm sm:col-span-2"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Units"
+                  value={roomDraft.totalUnits}
+                  onChange={(e) => setRoomDraft({ ...roomDraft, totalUnits: Number(e.target.value) })}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                />
+                <input
+                  type="number"
+                  min={1000}
+                  step={500}
+                  placeholder="Price (cents)"
+                  value={roomDraft.basePriceCents}
+                  onChange={(e) => setRoomDraft({ ...roomDraft, basePriceCents: Number(e.target.value) })}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  className="rounded-xl bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-700"
+                >
+                  Save Room &amp; Seed 90d Inventory
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRoomDraft(null)}
+                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        {/* Publish New Property */}
+        <div>
+          <h2 className="mb-4 text-lg font-bold text-slate-900">Publish New Property</h2>
+          <form
+            onSubmit={handleCreateProperty}
+            className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          >
+            <input
+              required
+              placeholder="Property name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                required
+                placeholder="City"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                required
+                placeholder="Country"
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <input
+              required
+              placeholder="Street address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+            <textarea
+              required
+              placeholder="Description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              rows={3}
+            />
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700"
+            >
+              Publish Property
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {/* Incoming Property Reservations */}
+      <div>
+        <h2 className="mb-3 text-lg font-bold text-slate-900">
+          Property Reservations ({reservations.length})
+        </h2>
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-100 bg-slate-50 text-xs uppercase text-slate-500">
+              <tr>
+                <th className="px-4 py-3">Code</th>
+                <th className="px-4 py-3">Property &amp; Room</th>
+                <th className="px-4 py-3">Guest</th>
+                <th className="px-4 py-3">Dates</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {reservations.map((r) => (
+                <tr key={r.id}>
+                  <td className="px-4 py-3 font-mono text-xs font-bold text-sky-700">{r.bookingCode}</td>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold text-slate-900">{r.property.name}</p>
+                    <p className="text-xs text-slate-500">{r.roomType.name}</p>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-slate-600">
+                    {r.user.fullName} ({r.user.email})
+                  </td>
+                  <td className="px-4 py-3 text-xs text-slate-600">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5" /> {r.checkInDate.slice(0, 10)} →{' '}
+                      {r.checkOutDate.slice(0, 10)}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-xs font-semibold">{r.status}</td>
+                  <td className="px-4 py-3 text-right font-semibold">
+                    ${(r.totalAmountCents / 100).toFixed(2)}
+                  </td>
+                </tr>
+              ))}
+              {reservations.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-xs text-slate-500">
+                    No reservations for your properties yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }
