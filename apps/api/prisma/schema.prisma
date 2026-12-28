@@ -97,6 +97,7 @@ model Property {
   latitude           Float
   longitude          Float
   starRating         Float                  @default(4.0) @map("star_rating")
+  imageUrl           String?                @map("image_url")
   amenities          String[]               @default([])
   cancellationPolicy CancellationPolicyType @default(MODERATE) @map("cancellation_policy")
   checkInTime        String                 @default("15:00") @map("check_in_time")

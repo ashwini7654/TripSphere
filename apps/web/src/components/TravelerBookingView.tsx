@@ -40,6 +40,7 @@ interface Property {
   address: string;
   description: string;
   starRating: number;
+  imageUrl?: string | null;
   cancellationPolicy: string;
   amenities: string[];
   roomTypes: RoomType[];
@@ -497,7 +498,7 @@ export function TravelerBookingView() {
         <div className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
           {filteredProperties.map((prop) => {
             const minPrice = Math.min(...prop.roomTypes.map((r) => r.basePriceCents));
-            const imageUrl = getHotelImage(prop.city, prop.slug);
+            const imageUrl = getHotelImage(prop.city, prop.slug, prop.imageUrl);
 
             return (
               <article

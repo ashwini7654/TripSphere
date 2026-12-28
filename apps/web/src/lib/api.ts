@@ -67,7 +67,8 @@ export async function apiFetch<T>(
   return json;
 }
 
-export function getHotelImage(city: string, slug?: string): string {
+export function getHotelImage(city: string, slug?: string, imageUrl?: string | null): string {
+  if (imageUrl && imageUrl.trim().length > 0) return imageUrl;
   const key = `${slug ?? ''} ${city}`.toLowerCase();
   if (key.includes('kyoto') || key.includes('sakura')) return '/images/kyoto-ryokan.svg';
   if (key.includes('zermatt') || key.includes('alpine')) return '/images/zermatt-lodge.svg';

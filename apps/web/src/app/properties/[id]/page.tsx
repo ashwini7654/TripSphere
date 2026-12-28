@@ -37,6 +37,7 @@ interface PropertyDetail {
   longitude: number;
   description: string;
   starRating: number;
+  imageUrl?: string | null;
   cancellationPolicy: string;
   checkInTime: string;
   checkOutTime: string;
@@ -121,7 +122,7 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="relative h-72 w-full sm:h-96">
           <img
-            src={getHotelImage(property.city, property.slug)}
+            src={getHotelImage(property.city, property.slug, property.imageUrl)}
             alt={property.name}
             className="h-full w-full object-cover"
           />

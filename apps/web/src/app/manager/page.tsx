@@ -19,6 +19,7 @@ interface ManagedProperty {
   slug: string;
   city: string;
   country: string;
+  imageUrl?: string | null;
   cancellationPolicy: string;
   roomTypes: RoomType[];
 }
@@ -45,6 +46,10 @@ export default function ManagerPortalPage() {
   const [country, setCountry] = useState('');
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [initialRoomName, setInitialRoomName] = useState('Deluxe Room');
+  const [initialPriceDollars, setInitialPriceDollars] = useState(180);
+  const [initialUnits, setInitialUnits] = useState(5);
   const [roomDraft, setRoomDraft] = useState<{
     propertyId: string;
     name: string;
@@ -92,17 +97,33 @@ export default function ManagerPortalPage() {
           country,
           address,
           description,
+          imageUrl: imageUrl.trim() || undefined,
           latitude: 0,
           longitude: 0,
           amenities: ['wifi', 'pool', 'breakfast'],
         }),
       });
-      setMessage(`Published "${res.data.name}"`);
+      if (initialRoomName.trim()) {
+        await apiFetch(`/properties/${res.data.id}/room-types`, {
+          method: 'POST',
+          token,
+          body: JSON.stringify({
+            name: initialRoomName.trim(),
+            description: `${initialRoomName.trim()} at ${res.data.name}`,
+            maxGuests: 2,
+            basePriceCents: Math.max(1000, Math.round(initialPriceDollars * 100)),
+            totalUnits: Math.max(1, initialUnits),
+            amenities: ['wifi', 'ac'],
+          }),
+        });
+      }
+      setMessage(`Published "${res.data.name}" with room inventory`);
       setName('');
       setCity('');
       setCountry('');
       setAddress('');
       setDescription('');
+      setImageUrl('');
       await loadManagerData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create property');
@@ -197,7 +218,7 @@ export default function ManagerPortalPage() {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="flex items-center gap-3.5">
                     <img
-                      src={getHotelImage(prop.city, prop.slug)}
+                      src={getHotelImage(prop.city, prop.slug, prop.imageUrl)}
                       alt={prop.name}
                       className="h-16 w-24 rounded-xl object-cover"
                     />
@@ -335,9 +356,67 @@ export default function ManagerPortalPage() {
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               rows={3}
             />
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <label className="block text-xs font-semibold text-slate-700">
+                Hotel / Property Image (URL or Upload)
+              </label>
+              <input
+                type="text"
+                placeholder="Paste image URL (https://...) or upload below"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+              />
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    if (typeof reader.result === 'string') setImageUrl(reader.result);
+                  };
+                  reader.readAsDataURL(file);
+                }}
+                className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-teal-700 hover:file:bg-teal-100"
+              />
+              {imageUrl && (
+                <img
+                  src={imageUrl}
+                  alt="Property preview"
+                  className="mt-2 h-32 w-full rounded-xl object-cover"
+                />
+              )}
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                required
+                placeholder="Initial room"
+                value={initialRoomName}
+                onChange={(e) => setInitialRoomName(e.target.value)}
+                className="col-span-3 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:col-span-1"
+              />
+              <input
+                type="number"
+                min={20}
+                placeholder="$/night"
+                value={initialPriceDollars}
+                onChange={(e) => setInitialPriceDollars(Number(e.target.value))}
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              />
+              <input
+                type="number"
+                min={1}
+                placeholder="Units"
+                value={initialUnits}
+                onChange={(e) => setInitialUnits(Number(e.target.value))}
+                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              />
+            </div>
             <button
               type="submit"
-              className="w-full rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700"
+              className="w-full rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
             >
               Publish Property
             </button>

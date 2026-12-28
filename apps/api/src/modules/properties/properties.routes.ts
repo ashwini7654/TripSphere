@@ -233,6 +233,7 @@ const createPropertySchema = z.object({
   country: z.string().min(2).max(100),
   address: z.string().min(5).max(255),
   description: z.string().min(10).max(2000),
+  imageUrl: z.string().trim().min(1).max(3_000_000).optional(),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   amenities: z.array(z.string()).default([]),
