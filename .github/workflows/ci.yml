@@ -19,7 +19,7 @@ jobs:
         run: pip install -r services/pricing-search/requirements.txt
       - name: Run pytest
         working-directory: services/pricing-search
-        run: pytest -v
+        run: python -m pytest -v
 
   api-build-and-test:
     name: Express API Build, Migrate & Test
@@ -59,7 +59,7 @@ jobs:
         run: npm ci || npm install
       - name: Generate Prisma client & migrate
         working-directory: apps/api
-        run: npx prisma generate && npx prisma migrate deploy && npx prisma db seed
+        run: npx prisma generate && npx prisma migrate deploy && npm run prisma:seed
       - name: Typecheck & build
         working-directory: apps/api
         run: npm run lint && npm run build
