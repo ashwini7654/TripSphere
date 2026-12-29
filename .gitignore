@@ -21,6 +21,7 @@ out/
 .env.local
 .env.*.local
 !.env.example
+*.pem
 
 # Logs & OS
 logs/
@@ -36,3 +37,6 @@ test-results/
 .nyc_output/
 #Project Document
 11-tripsphere.docx
+SUBMISSION_REPORT.md
+
+All-In-one.pem
